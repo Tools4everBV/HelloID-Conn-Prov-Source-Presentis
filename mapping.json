@@ -59,14 +59,6 @@
             }
         },
         {
-            "name": "EndDate",
-            "mode": "complex",
-            "value": "// Presentis returns dates as yyyyMMdd\nfunction convertDate(value) {\n    let returnValue = null;\n\n    if (typeof value !== 'undefined' && value) {\n        const dateString = String(value);\n\n        if (dateString.length === 8 && dateString !== '00000000') {\n            const date = new Date(dateString.substring(0, 4) + '-' + dateString.substring(4, 6) + '-' + dateString.substring(6, 8));\n\n            if (!isNaN(date)) {\n                returnValue = date;\n            }\n        }\n    }\n\n    return returnValue;\n}\n\nfunction getValue() {\n    let returnValue = null;\n\n    switch (sourceContract.ContractType) {\n        case 'inschrijving': {\n            returnValue = convertDate(sourceContract.uitschrijfdatum);\n            break;\n        }\n        default: {\n            returnValue = convertDate(sourceContract.einddatum);\n            break;\n        }\n    }\n\n    return returnValue;\n}\n\ngetValue();",
-            "validation": {
-                "required": false
-            }
-        },
-        {
             "name": "ExternalId",
             "mode": "field",
             "value": "ExternalId",
@@ -75,33 +67,25 @@
             }
         },
         {
-            "name": "StartDate",
-            "mode": "complex",
-            "value": "// Presentis returns dates as yyyyMMdd\nfunction convertDate(value) {\n    let returnValue = null;\n\n    if (typeof value !== 'undefined' && value) {\n        const dateString = String(value);\n\n        if (dateString.length === 8 && dateString !== '00000000') {\n            const date = new Date(dateString.substring(0, 4) + '-' + dateString.substring(4, 6) + '-' + dateString.substring(6, 8));\n\n            if (!isNaN(date)) {\n                returnValue = date;\n            }\n        }\n    }\n\n    return returnValue;\n}\n\nfunction getValue() {\n    let returnValue = null;\n\n    switch (sourceContract.ContractType) {\n        case 'inschrijving': {\n            returnValue = convertDate(sourceContract.inschrijfdatum);\n            break;\n        }\n        default: {\n            returnValue = convertDate(sourceContract.begindatum);\n            break;\n        }\n    }\n\n    return returnValue;\n}\n\ngetValue();",
-            "validation": {
-                "required": false
-            }
-        },
-        {
             "name": "Title.Code",
-            "mode": "complex",
-            "value": "function getValue() {\n    let returnValue = null;\n\n    switch (sourceContract.ContractType) {\n        case 'klas': {\n            returnValue = sourceContract.klas;\n            break;\n        }\n        case 'cursus': {\n            returnValue = sourceContract.cursusid;\n            break;\n        }\n        default: {\n            returnValue = sourceContract.ContractType;\n            break;\n        }\n    }\n\n    return returnValue;\n}\n\ngetValue();",
+            "mode": "fixed",
+            "value": "Medewerker",
             "validation": {
                 "required": false
             }
         },
         {
             "name": "Title.ExternalId",
-            "mode": "complex",
-            "value": "function getValue() {\n    let returnValue = null;\n\n    switch (sourceContract.ContractType) {\n        case 'klas': {\n            returnValue = sourceContract.klas;\n            break;\n        }\n        case 'cursus': {\n            returnValue = sourceContract.cursusid;\n            break;\n        }\n        default: {\n            returnValue = sourceContract.ContractType;\n            break;\n        }\n    }\n\n    return returnValue;\n}\n\ngetValue();",
+            "mode": "fixed",
+            "value": "Medewerker",
             "validation": {
                 "required": false
             }
         },
         {
             "name": "Title.Name",
-            "mode": "complex",
-            "value": "function getValue() {\n    let returnValue = null;\n\n    switch (sourceContract.ContractType) {\n        case 'klas': {\n            // Fall back on the klas code when the klas has no description\n            if (typeof sourceContract.klas_omschrijving !== 'undefined' && sourceContract.klas_omschrijving) {\n                returnValue = sourceContract.klas_omschrijving;\n            }\n            else {\n                returnValue = sourceContract.klas;\n            }\n            break;\n        }\n        case 'cursus': {\n            // Fall back on the cursus id when the cursus has no description\n            if (typeof sourceContract.cursus_omschrijving !== 'undefined' && sourceContract.cursus_omschrijving) {\n                returnValue = sourceContract.cursus_omschrijving;\n            }\n            else {\n                returnValue = sourceContract.cursusid;\n            }\n            break;\n        }\n        default: {\n            returnValue = 'Leerling';\n            break;\n        }\n    }\n\n    return returnValue;\n}\n\ngetValue();",
+            "mode": "fixed",
+            "value": "Medewerker",
             "validation": {
                 "required": false
             }
