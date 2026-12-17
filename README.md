@@ -1,4 +1,7 @@
-# HelloID-Conn-Prov-Source-Presentis
+# HelloID-Conn-Prov-Source-Presentis-Employees
+
+> [!NOTE]
+> Students (leerlingen) are imported with the separate connector [HelloID-Conn-Prov-Source-Presentis-Students](https://github.com/Tools4everBV/HelloID-Conn-Prov-Source-Presentis-Students).
 
 > [!IMPORTANT]
 > This repository contains the connector and configuration code only. The implementer is responsible for acquiring the connection details such as client ID and client secret. You might even need to sign a contract or agreement with the supplier before implementing this connector. Please contact the client's application manager to coordinate the connector requirements.
@@ -9,7 +12,7 @@
 
 ## Table of contents
 
-- [HelloID-Conn-Prov-Source-Presentis](#helloid-conn-prov-source-presentis)
+- [HelloID-Conn-Prov-Source-Presentis-Employees](#helloid-conn-prov-source-presentis-employees)
   - [Table of contents](#table-of-contents)
   - [Introduction](#introduction)
   - [Getting started](#getting-started)
@@ -22,24 +25,14 @@
 
 ## Introduction
 
-_HelloID-Conn-Prov-Source-Presentis_ is a _source_ connector. Presentis provides a set of REST APIs that allow you to programmatically interact with its data. The connector contains two import scripts:
-
-| Script         | Description                                                                            |
-| -------------- | -------------------------------------------------------------------------------------- |
-| `students.ps1` | Imports students (leerlingen) with their enrollment, classes and courses as contracts. |
-| `persons.ps1`  | Imports general persons (personen), for example staff.                                 |
+_HelloID-Conn-Prov-Source-Presentis-Employees_ is a _source_ connector. Presentis provides a set of REST APIs that allow you to programmatically interact with its data. The `persons.ps1` script imports employees (personen) with a contract per school location.
 
 The connector uses the API endpoints listed below. All list endpoints are paged with `skip` and `limit` (400 records per page).
 
-| Endpoint                                       | Used in        | Description                                                               |
-| ---------------------------------------------- | -------------- | ------------------------------------------------------------------------- |
-| `/schoollocaties`                              | both           | All school locations                                                      |
-| `/leerlingen?schoollocatie=`                   | `students.ps1` | Students per school location                                              |
-| `/klassen?schoollocatie=`                      | `students.ps1` | Classes per school location (lookup for class descriptions)               |
-| `/cursussen`                                   | `students.ps1` | All courses (lookup for course descriptions)                              |
-| `/leerlingklassen?schoollocatie=&peildatum=`   | `students.ps1` | Classes of all students per school location on the reference date (today) |
-| `/leerlingcursussen?schoollocatie=&peildatum=` | `students.ps1` | Courses of all students per school location on the reference date (today) |
-| `/personen?schoollocatie=`                     | `persons.ps1`  | Persons per school location                                               |
+| Endpoint                   | Description                   |
+| -------------------------- | ----------------------------- |
+| `/schoollocaties`          | All school locations          |
+| `/personen?schoollocatie=` | Employees per school location |
 
 The API base URL depends on the selected environment:
 
@@ -72,66 +65,49 @@ The following settings are required to connect to the API.
 
 #### Contracts
 
-Each student gets one or more contracts, distinguished by the `ContractType` property. Every contract has a unique `ExternalId`:
+Each employee gets one contract per school location the employee is returned for by `/personen`:
 
-| ContractType   | Source               | ExternalId                                    | Description                                                                                                                                      | School location (ID + description) |
-| -------------- | -------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `inschrijving` | `/leerlingen`        | `inschrijving-<leerlingid>-<schoollocatieid>` | The enrollment of the student at a school location, based on `inschrijfdatum` and `uitschrijfdatum`. Use this as the primary contract.           | Yes                                |
-| `klas`         | `/leerlingklassen`   | `klas-<leerlingklasid>`                       | One contract per class of the student, with all fields of the leerlingklas (e.g. `mentor1id`, `mentor2id`, `iltcode`, `leerjaar`, `schooljaar`). | Yes                                |
-| `cursus`       | `/leerlingcursussen` | `cursus-<leerlingcursusid>`                   | One contract per course of the student, with all fields of the leerlingcursus.                                                                   | No                                 |
+| ContractType    | Source      | ExternalId                                    | Description                                                                                       |
+| --------------- | ----------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `schoollocatie` | `/personen` | `schoollocatie-<persoonid>-<schoollocatieid>` | The employee at a school location, with all fields of the persoon record of that school location. |
 
-The contracts are enhanced with the related objects, prefixed with the name of the object. When the related object is not found, the prefixed fields are not available on the contract:
+The contracts are enhanced with the school location, prefixed with `schoollocatie_` (e.g. `schoollocatie_omschrijving`). When the school location is not found, the prefixed fields are not available on the contract.
 
-| Prefix           | Source            | Available on           | Example                      |
-| ---------------- | ----------------- | ---------------------- | ---------------------------- |
-| `schoollocatie_` | `/schoollocaties` | `inschrijving`, `klas` | `schoollocatie_omschrijving` |
-| `klas_`          | `/klassen`        | `klas`                 | `klas_omschrijving`          |
-| `cursus_`        | `/cursussen`      | `cursus`               | `cursus_omschrijving`        |
+#### Employees at multiple school locations
 
-Presentis returns dates as `yyyyMMdd`. The conversion to a date for HelloID is done in the (complex) source mapping of `StartDate` and `EndDate`, based on the `ContractType`. An empty date or `00000000` results in an empty date in HelloID:
+Employees are retrieved per school location. An employee linked to more than one location is imported as one person, with a contract for each location. The school location is available on the contracts, not on the person.
 
-| ContractType   | StartDate        | EndDate           |
-| -------------- | ---------------- | ----------------- |
-| `inschrijving` | `inschrijfdatum` | `uitschrijfdatum` |
-| `klas`         | `begindatum`     | `einddatum`       |
-| `cursus`       | `begindatum`     | `einddatum`       |
-
-The `/leerlingklassen` endpoint per school location returns all classes of the school year, including past and future classes. HelloID determines the active contracts based on `StartDate` and `EndDate`.
-
-#### Students at multiple school locations
-
-Students are retrieved per school location. A student enrolled at more than one location is imported as one person, with an `inschrijving` contract for each location. Classes and courses that are returned for more than one location are added only once. The school location is available on the contracts, not on the person.
+#### Fields to verify with real data
 
 > [!IMPORTANT]
-> This scenario has not been tested with real data yet. When implementing, check in HelloID whether a student enrolled at two school locations comes through correctly:
-> - The student is imported as one person, with an `inschrijving` contract for each school location.
-> - The `klas` contracts have the correct school location (`Department`) and class description (`Title`).
-> - The person fields (for example `inschrijfdatum` and `uitschrijfdatum`) do not change between imports. The person is taken from one of the `/leerlingen` records, and these fields can differ per school location.
+> This version has not been tested with real data yet, and no API documentation of the `/personen` endpoint was available. Only `persoonid`, `voornaam` and `achternaam` are known fields. When implementing, check the raw data in HelloID and extend the mapping:
+> - Does `/personen` return start and end dates (e.g. of the employment)? Then map them to the contract `StartDate` and `EndDate`. Without dates the contracts are always active.
+> - Does `/personen` return a function, role or email address? Then use them for `Title` and the person fields.
+> - The person fields should not change between imports. The person is taken from one of the `/personen` records, and fields can differ per school location.
 
 #### Performance
 
-All data is retrieved first: school locations and courses once, and classes, students, student classes and student courses once per school location. The number of API calls depends on the number of school locations and not on the number of students. Afterwards the persons and contracts are created from this data and exported to HelloID.
+All data is retrieved first: school locations once, and employees once per school location. The number of API calls depends on the number of school locations and not on the number of employees. Afterwards the persons and contracts are created from this data and exported to HelloID.
 
 #### Mapping
 
-The `mapping.json` contains a basic mapping for `students.ps1`, to be extended with the requirements of the customer:
+The `mapping.json` contains a basic mapping for `persons.ps1`, to be extended with the requirements of the customer:
 
-| HelloID field                     | Source                                                                                                                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ExternalId`                      | `leerlingid`                                                                                                                                                                               |
-| `Name.GivenName`, `Name.NickName` | `voornaam`                                                                                                                                                                                 |
-| `Name.FamilyName`                 | `achternaam`                                                                                                                                                                               |
-| `Name.Convention`                 | `B` (fixed)                                                                                                                                                                                |
-| Contract `ExternalId`             | `ExternalId`                                                                                                                                                                               |
-| Contract `StartDate` / `EndDate`  | `inschrijfdatum` / `uitschrijfdatum` for the enrollment, `begindatum` / `einddatum` for classes and courses, converted from `yyyyMMdd` (complex mapping)                                   |
-| `Department`                      | `schoollocatieid` / `schoollocatie_omschrijving` (empty for `cursus`)                                                                                                                      |
-| `Title`                           | `klas` / `klas_omschrijving` for classes, `cursusid` / `cursus_omschrijving` for courses, `Leerling` for the enrollment. When the description is empty, the code is used (complex mapping) |
-| `Type.Code` / `Type.Description`  | `ContractType`                                                                                                                                                                             |
+| HelloID field                     | Source                                                     |
+| --------------------------------- | ---------------------------------------------------------- |
+| `ExternalId`                      | `persoonid`                                                |
+| `Name.GivenName`, `Name.NickName` | `voornaam`                                                 |
+| `Name.FamilyName`                 | `achternaam`                                               |
+| `Name.Convention`                 | `B` (fixed)                                                |
+| Contract `ExternalId`             | `ExternalId`                                               |
+| `Department`                      | `schoollocatieid` / `schoollocatie_omschrijving`           |
+| `Title`                           | `Medewerker` (fixed, replace when a function field exists) |
+| `Type.Code` / `Type.Description`  | `ContractType`                                             |
 
 ## Setup the connector
 
 1. Add a new source system in HelloID and select the PowerShell connector.
-2. Paste the contents of `students.ps1` (or `persons.ps1`) as the person import script.
+2. Paste the contents of `persons.ps1` as the person import script.
 3. Configure the connection settings using `configuration.json`.
 4. Import `mapping.json` and adjust the mapping as required.
 

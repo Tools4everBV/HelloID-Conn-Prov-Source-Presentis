@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com), and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.0.0] - 2026-12-17
+
+### Breaking changes
+- Repository renamed to `HelloID-Conn-Prov-Source-Presentis-Employees` and contains the employees import only. The students import (`students.ps1`) moved to [HelloID-Conn-Prov-Source-Presentis-Students](https://github.com/Tools4everBV/HelloID-Conn-Prov-Source-Presentis-Students).
+- `persons.ps1` now creates a contract per school location (`schoollocatie-<persoonid>-<schoollocatieid>`) with the school location as prefixed fields (`schoollocatie_omschrijving`). Employees linked to multiple school locations are merged into one person.
+- The person-level fields `SchoollocatieId` and `SchoollocatieOmschrijving` are removed; the school location is available on the contracts.
+- `DisplayName` now includes the `ExternalId`: `<voornaam> <achternaam> (<persoonid>)`.
+- `mapping.json` replaced by a mapping for employees.
+
+### Changed
+- Structure, logging and error handling of `persons.ps1` aligned with the students import: all data is queried first (one try/catch per source), then the persons are enhanced and exported.
+- Errors now stop the import (`throw`).
+- Readme rewritten for the employees import.
+
+### Removed
+- `students.ps1`.
+
 ## [1.0.0] - 2026-12-16
 
 ### Breaking changes
